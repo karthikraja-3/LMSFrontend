@@ -2,6 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import client from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
+const StudentGlowBadge = ({ label }) => (
+  <div className="student-glow-card" role="button" tabIndex={0}>
+    <span className="glow" />
+    <div>
+      <span>cool</span>
+      {label}
+    </div>
+  </div>
+);
+
 const AssessmentsPage = () => {
   const { auth } = useAuth();
   const [courses, setCourses] = useState([]);
@@ -10,6 +20,7 @@ const AssessmentsPage = () => {
   const [submit, setSubmit] = useState({ assessment: "", answerText: "" });
   const [submissionFile, setSubmissionFile] = useState(null);
   const fileInputRef = useRef(null);
+  const isStudent = auth.user.role === "student";
 
   const loadData = async () => {
     const [cRes, aRes] = await Promise.all([client.get("/courses"), client.get("/assessments")]);
@@ -47,7 +58,7 @@ const AssessmentsPage = () => {
   };
 
   return (
-    <div className="grid-2">
+    <div className={`grid-2 ${isStudent ? "student-dashboard-layout" : ""}`}>
       {(auth.user.role === "teacher" || auth.user.role === "instructor") && (
         <div className="card">
           <h3>Create Assessment</h3>
@@ -65,8 +76,9 @@ const AssessmentsPage = () => {
       )}
 
       {auth.user.role === "student" && (
-        <div className="card">
+        <div className="card student-panel-card">
           <h3>Submit Assessment</h3>
+          <StudentGlowBadge label="Assessments" />
           <form onSubmit={submitAssessment} className="form-grid">
             <select value={submit.assessment} onChange={(e) => setSubmit((p) => ({ ...p, assessment: e.target.value }))} required>
               <option value="">Select assessment</option>
@@ -83,8 +95,9 @@ const AssessmentsPage = () => {
         </div>
       )}
 
-      <div className="card">
+      <div className={`card ${isStudent ? "student-panel-card" : ""}`}>
         <h3>Assessment Schedule</h3>
+        {isStudent && <StudentGlowBadge label="Schedule" />}
         <div className="list">
           {assessments.map((a, index) => (
             <div key={a._id} className="list-item media-list-item">

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useEffect, useRef } from "react";
 import toast from "react-hot-toast";
@@ -9,9 +9,11 @@ import LightPillar from "./LightPillar.jsx";
 const Layout = ({ children }) => {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const headerRef = useRef(null);
   const navRef = useRef(null);
   const footerRef = useRef(null);
+  const isStudent = auth?.user?.role === "student";
 
   const handleLogout = () => {
     logout();
@@ -85,23 +87,45 @@ const Layout = ({ children }) => {
   }, []);
 
   return (
-    <div className="app-shell">
-      <div className="global-light-bg" aria-hidden="true">
-        <LightPillar
-          topColor="#5227FF"
-          bottomColor="#FF9FFC"
-          intensity={1}
-          rotationSpeed={0.3}
-          glowAmount={0.002}
-          pillarWidth={3}
-          pillarHeight={0.4}
-          noiseIntensity={0.5}
-          pillarRotation={25}
-          interactive={false}
-          mixBlendMode="screen"
-          quality="high"
-        />
-      </div>
+    <div className={`app-shell ${auth?.token && isStudent ? "student-circles-theme" : ""}`}>
+      {auth?.token && isStudent ? (
+        <div className="student-circles-bg" aria-hidden="true">
+          <div className="context">
+            <h1 />
+          </div>
+          <div className="area">
+            <ul className="circles">
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+              <li />
+            </ul>
+          </div>
+        </div>
+      ) : (
+        <div className="global-light-bg" aria-hidden="true">
+          <LightPillar
+            topColor="#5227FF"
+            bottomColor="#FF9FFC"
+            intensity={1}
+            rotationSpeed={0.3}
+            glowAmount={0.002}
+            pillarWidth={3}
+            pillarHeight={0.4}
+            noiseIntensity={0.5}
+            pillarRotation={25}
+            interactive={false}
+            mixBlendMode="screen"
+            quality="high"
+          />
+        </div>
+      )}
       <header className="topbar" ref={headerRef}>
         <h1>LMS Academic Monitoring</h1>
         <div className="topbar-actions">
@@ -168,6 +192,7 @@ const Layout = ({ children }) => {
         </section>
       )}
       <main className="main">{children}</main>
+      {location.pathname !== "/login" && location.pathname !== "/register" && (
       <footer className="footer" ref={footerRef}>
         <div className="footer-brand">
           <h3>LearnSphere LMS</h3>
@@ -176,15 +201,17 @@ const Layout = ({ children }) => {
         <div className="footer-links">
           <div>
             <h4>Platform</h4>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Course Catalog</a>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Learning Paths</a>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Live Sessions</a>
-          </div>
-          <div>
-            <h4>Support</h4>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Help Center</a>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Student Guide</a>
-            <a href="https://example.com" onClick={(e) => e.preventDefault()}>Instructor Hub</a>
+            <Link to="/courses">Course Catalog</Link>
+            {isStudent ? (
+              <>
+                <Link to="/student-progress">My Progress</Link>
+                <Link to="/courses">About Us</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/courses">About Us</Link>
+              </>
+            )}
           </div>
         </div>
         <div className="footer-badge">
@@ -192,8 +219,11 @@ const Layout = ({ children }) => {
           <span>🚀 120K Learners</span>
         </div>
       </footer>
+      )}
     </div>
   );
 };
 
 export default Layout;
+
+

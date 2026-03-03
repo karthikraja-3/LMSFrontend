@@ -76,7 +76,7 @@ const AdminReportsPage = () => {
       `Total Assessments,${report.totalAssessments}`,
       `Total Videos,${report.totalVideos}`,
       `Submission Rate,${report.submissionRate}%`,
-      `Average Score,${report.averageScore}`,
+      `Average Performance,${report.averageScore}%`,
       "",
     ].join("\n");
 
@@ -92,7 +92,7 @@ const AdminReportsPage = () => {
       `Total Assessments: ${report.totalAssessments}`,
       `Total Videos: ${report.totalVideos}`,
       `Submission Rate: ${report.submissionRate}%`,
-      `Average Score: ${report.averageScore}`,
+      `Average Performance: ${report.averageScore}%`,
       `Late Submissions: ${report.lateSubmissions}`,
       `Inactive Students: ${report.inactiveStudents}`,
       `At-Risk Students: ${report.atRiskStudents}`,
@@ -137,7 +137,7 @@ const AdminReportsPage = () => {
           <p>Total Assessments: {report.totalAssessments}</p>
           <p>Total Videos: {report.totalVideos}</p>
           <p>Submission Rate: {report.submissionRate}%</p>
-          <p>Average Score: {report.averageScore}</p>
+          <p>Average Performance: {report.averageScore}%</p>
           <p>Late Submissions: {report.lateSubmissions}</p>
           <p>Inactive Students: {report.inactiveStudents}</p>
           <p>At-Risk Students: {report.atRiskStudents}</p>

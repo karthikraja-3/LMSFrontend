@@ -31,7 +31,10 @@ const HomePage = () => {
       if (!mounted) return;
 
       if (auth.user?.role === "student") {
-        setStudentAlerts(notifications.slice(0, 6));
+        const unreadDeadlineAlerts = notifications
+          .filter((item) => item.type === "deadline" && !item.isRead)
+          .slice(0, 6);
+        setStudentAlerts(unreadDeadlineAlerts);
         return;
       }
 
@@ -41,7 +44,10 @@ const HomePage = () => {
       setSummary(dashboard);
       setDetails(detailData);
       if (auth.user?.role === "instructor") {
-        setSharedReports(notifications.filter((item) => item.type === "report").slice(0, 8));
+        const unreadSharedReports = notifications
+          .filter((item) => item.type === "report" && !item.isRead)
+          .slice(0, 8);
+        setSharedReports(unreadSharedReports);
       }
     };
 
@@ -56,7 +62,7 @@ const HomePage = () => {
 
   const markReportAsRead = async (id) => {
     await client.put(`/notifications/${id}/read`);
-    setSharedReports((prev) => prev.map((item) => (item._id === id ? { ...item, isRead: true } : item)));
+    setSharedReports((prev) => prev.filter((item) => item._id !== id));
     toast.success("Report marked as read");
   };
 
@@ -131,17 +137,17 @@ const HomePage = () => {
         <div className="card reports-card">
           <h3>Reports Shared By Teachers</h3>
           <div className="list">
-            {sharedReports.length === 0 && <p>No shared reports yet.</p>}
+            {sharedReports.length === 0 && <p>No unread shared reports right now.</p>}
             {sharedReports.map((item) => (
               <div key={item._id} className="list-item">
                 <div>
                   <strong>{item.title}</strong>
                   <p>{item.message}</p>
-                  <small>Status: {item.isRead ? "Read" : "Unread"}</small>
+                  <small>Status: Unread</small>
                 </div>
                 <div className="form-grid">
                   <small>{new Date(item.createdAt).toLocaleString()}</small>
-                  {!item.isRead && <button onClick={() => markReportAsRead(item._id)}>Mark Read</button>}
+                  <button onClick={() => markReportAsRead(item._id)}>Mark Read</button>
                 </div>
               </div>
             ))}
@@ -153,7 +159,7 @@ const HomePage = () => {
         <div className="card">
           <h3>Deadline Alerts</h3>
           <div className="list">
-            {studentAlerts.length === 0 && <p>No alerts right now.</p>}
+            {studentAlerts.length === 0 && <p>No unread alerts right now.</p>}
             {studentAlerts.map((item) => (
               <div key={item._id} className="list-item">
                 <div>

@@ -2,6 +2,16 @@ import { useEffect, useState } from "react";
 import client from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
+const StudentGlowBadge = ({ label }) => (
+  <div className="student-glow-card" role="button" tabIndex={0}>
+    <span className="glow" />
+    <div>
+      <span>cool</span>
+      {label}
+    </div>
+  </div>
+);
+
 const featuredCourses = [
   {
     id: "feat-1",
@@ -16,20 +26,6 @@ const featuredCourses = [
     description: "Design intuitive interfaces, wireframes, and component systems.",
     image: "https://images.unsplash.com/photo-1545239351-1141bd82e8a6?auto=format&fit=crop&w=900&q=80",
     youtube: "https://www.youtube.com/watch?v=c9Wg6Cb_YlU",
-  },
-  {
-    id: "feat-3",
-    title: "Full‑Stack JavaScript Bootcamp",
-    description: "Node, Express, MongoDB, and deployment best practices.",
-    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80",
-    youtube: "https://www.youtube.com/watch?v=nu_pCVPKzTk",
-  },
-  {
-    id: "feat-4",
-    title: "Data Structures & Algorithms",
-    description: "Level up your problem‑solving with core DS & A patterns.",
-    image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=900&q=80",
-    youtube: "https://www.youtube.com/watch?v=8hly31xKli0",
   },
 ];
 
@@ -82,8 +78,14 @@ const CoursesPage = () => {
 
     try {
       const { data } = await client.get(`/content/course/${courseId}`);
-      setContents(data);
-      setViewedIds(data.filter((item) => item.isViewed).map((item) => item._id));
+      const sortedContents = [...data].sort((a, b) => {
+        if (a.type === "video" && b.type === "video") {
+          return (a.title || "").localeCompare(b.title || "");
+        }
+        return 0;
+      });
+      setContents(sortedContents);
+      setViewedIds(sortedContents.filter((item) => item.isViewed).map((item) => item._id));
       setLearningError("");
     } catch (error) {
       setLearningError(error.response?.data?.message || "Unable to load course content");
@@ -101,6 +103,18 @@ const CoursesPage = () => {
   useEffect(() => {
     Promise.all([loadCourses(), loadTeachers()]);
   }, []);
+
+  useEffect(() => {
+    if (!isStudent) return;
+    const supported = typeof window.CSS?.registerProperty === "function";
+    document.body.classList.toggle("registerProperty-supported", supported);
+    document.body.classList.toggle("registerProperty-not-supported", !supported);
+
+    return () => {
+      document.body.classList.remove("registerProperty-supported");
+      document.body.classList.remove("registerProperty-not-supported");
+    };
+  }, [isStudent]);
 
   useEffect(() => {
     loadContents(selectedCourseId);
@@ -212,34 +226,39 @@ const CoursesPage = () => {
     const course = courses.find((c) => c._id === content.course);
     return course ? canEditCourse(course) : isInstructor || isTeacher;
   };
+  const selectedCourse = courses.find((course) => course._id === selectedCourseId);
 
   return (
-    <div className="grid-2">
-      <section className="course-highlights">
-        <div className="card course-panel">
-          <h3>Featured Courses</h3>
-          <div className="list course-grid-list">
-            {featuredCourses.map((course) => (
-              <div key={course.id} className="list-item media-list-item featured-item course-grid-item">
-                <div className="media-thumb">
-                  <img src={course.image} alt={course.title} loading="lazy" />
+    <div className={`grid-2 ${isStudent ? "student-dashboard-layout" : ""}`}>
+      <section className={`course-highlights ${isStudent ? "student-course-highlights" : "course-highlights-single"}`}>
+        {isStudent && (
+          <div className="card course-panel student-panel-card student-panel-featured">
+            <h3>Featured Courses</h3>
+            <StudentGlowBadge label="Featured Courses" />
+            <div className="list course-grid-list">
+              {featuredCourses.map((course) => (
+                <div key={course.id} className="list-item media-list-item featured-item course-grid-item">
+                  <div className="media-thumb">
+                    <img src={course.image} alt={course.title} loading="lazy" />
+                  </div>
+                  <div>
+                    <strong>{course.title}</strong>
+                    <p>{course.description}</p>
+                    <a href={course.youtube} target="_blank" rel="noreferrer">Watch on YouTube</a>
+                  </div>
+                  <div className="inline-form">
+                    <button type="button">Start Learning</button>
+                    <button type="button">Add to Plan</button>
+                  </div>
                 </div>
-                <div>
-                  <strong>{course.title}</strong>
-                  <p>{course.description}</p>
-                  <a href={course.youtube} target="_blank" rel="noreferrer">Watch on YouTube</a>
-                </div>
-                <div className="inline-form">
-                  <button type="button">Start Learning</button>
-                  <button type="button">Add to Plan</button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="card course-panel">
+        <div className={`card course-panel ${isStudent ? "student-panel-card student-panel-available" : ""}`}>
           <h3>Available Courses</h3>
+          {isStudent && <StudentGlowBadge label="Available Courses" />}
           <div className="list course-grid-list">
             {courses.map((course, index) => (
               <div key={course._id} className="list-item media-list-item course-grid-item">
@@ -335,7 +354,7 @@ const CoursesPage = () => {
       )}
 
       {(isInstructor || isTeacher) && (
-        <div className="card">
+        <div className="card upload-content-panel">
           <h3>Upload Learning Content</h3>
           <form onSubmit={createContent} className="form-grid">
             <select
@@ -405,8 +424,13 @@ const CoursesPage = () => {
         </div>
       )}
 
-      <div className={`card workspace-section ${isStudent ? "workspace-student" : ""}`}>
-        <h3>Learning Workspace</h3>
+      <div
+        className={`card workspace-section ${
+          isStudent ? "student-panel-card student-panel-learning" : "workspace-student"
+        }`}
+      >
+        <h3>{isStudent ? "Learning Course" : "Learning Workspace"}</h3>
+        {isStudent && <StudentGlowBadge label="Learning Course" />}
         <div className="inline-form">
           <select value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)}>
             <option value="">Select course</option>
@@ -414,6 +438,12 @@ const CoursesPage = () => {
           </select>
           {!isStudent && selectedCourseId && <button onClick={() => loadProgress(selectedCourseId)}>Load Progress</button>}
         </div>
+        {selectedCourse && (
+          <p>
+            Course: <strong>{selectedCourse.title}</strong> | Teacher:{" "}
+            <strong>{selectedCourse.assignedTeacher?.name || "Not assigned"}</strong>
+          </p>
+        )}
 
         {learningError && <p className="error">{learningError}</p>}
 
@@ -496,3 +526,4 @@ const CoursesPage = () => {
 };
 
 export default CoursesPage;
+
