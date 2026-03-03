@@ -79,9 +79,19 @@ export const gradeSubmission = async (req, res) => {
     return res.status(403).json({ message: "Only instructor or assigned teacher can grade" });
   }
 
+  const parsedScore = Number(score);
+  if (!Number.isFinite(parsedScore)) {
+    return res.status(400).json({ message: "Score must be a valid number" });
+  }
+  if (parsedScore < 0 || parsedScore > existing.assessment.maxScore) {
+    return res.status(400).json({
+      message: `Score must be between 0 and ${existing.assessment.maxScore}`,
+    });
+  }
+
   const submission = await Submission.findByIdAndUpdate(
     id,
-    { score, feedback, status: "graded" },
+    { score: parsedScore, feedback, status: "graded" },
     { new: true }
   );
   res.json(submission);

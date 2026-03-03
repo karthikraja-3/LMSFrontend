@@ -14,18 +14,35 @@ const canManageCourse = (user, course) => {
   return user.role === "teacher" && course.assignedTeacher.toString() === user._id.toString();
 };
 
+const calculateAveragePerformancePercent = (entries) => {
+  const normalizedScores = entries
+    .map((item) => {
+      const score = item?.score;
+      const maxScore = item?.maxScore;
+      if (!Number.isFinite(score) || !Number.isFinite(maxScore) || maxScore <= 0) return null;
+      return (score / maxScore) * 100;
+    })
+    .filter((value) => Number.isFinite(value));
+
+  if (!normalizedScores.length) return 0;
+  const average = normalizedScores.reduce((sum, value) => sum + value, 0) / normalizedScores.length;
+  return Number(average.toFixed(2));
+};
+
 export const studentProgress = async (req, res) => {
   const studentId = req.params.studentId || req.user._id;
 
   const enrollments = await Enrollment.find({ student: studentId }).populate("course", "title");
-  const submissions = await Submission.find({ student: studentId }).populate("assessment", "title dueDate");
+  const submissions = await Submission.find({ student: studentId }).populate("assessment", "title dueDate maxScore");
 
   const totalEnrolledCourses = enrollments.length;
   const totalSubmissions = submissions.length;
-  const graded = submissions.filter((s) => typeof s.score === "number");
-  const averageScore = graded.length
-    ? graded.reduce((sum, item) => sum + item.score, 0) / graded.length
-    : 0;
+  const averageScore = calculateAveragePerformancePercent(
+    submissions.map((item) => ({
+      score: item.score,
+      maxScore: item.assessment?.maxScore,
+    }))
+  );
 
   res.json({
     studentId,
@@ -57,6 +74,9 @@ const buildCourseReport = async ({ courseId, user }) => {
   ]);
 
   const assessmentIds = assessments.map((a) => a._id);
+  const assessmentMaxScoreMap = new Map(
+    assessments.map((assessment) => [assessment._id.toString(), assessment.maxScore])
+  );
   const submissions = assessmentIds.length
     ? await Submission.find({ assessment: { $in: assessmentIds } })
     : [];
@@ -85,10 +105,12 @@ const buildCourseReport = async ({ courseId, user }) => {
   const submissionRate = totalExpectedSubmissions
     ? Number(((submissions.length / totalExpectedSubmissions) * 100).toFixed(2))
     : 0;
-  const graded = submissions.filter((item) => typeof item.score === "number");
-  const averageScore = graded.length
-    ? Number((graded.reduce((sum, item) => sum + item.score, 0) / graded.length).toFixed(2))
-    : 0;
+  const averageScore = calculateAveragePerformancePercent(
+    submissions.map((item) => ({
+      score: item.score,
+      maxScore: assessmentMaxScoreMap.get(item.assessment.toString()),
+    }))
+  );
   const lateSubmissions = submissions.filter((item) => item.status === "late").length;
   const inactiveStudents = byStudent.filter((item) => item.inactive).length;
   const atRiskStudents = byStudent.filter(
